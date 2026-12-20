@@ -9,7 +9,7 @@
     "validate:data": "python scripts/validate_data.py",
     "export:public": "python scripts/export_public.py",
     "test:gate": "node tests/run_gate.js",
-    "test:stats": "node tests/marginal_probe.js && node tests/data_policy_probe.js && node tests/multiple_testing.js",
+    "test:stats": "node tests/marginal_probe.js && node tests/data_policy_probe.js && node tests/multiple_testing.js && node tests/borel_cantelli_probe.js",
     "test:randomness": "node tests/randomness_suite.js",
     "test:verify": "node tests/strategy_final_verify.js",
     "test:all": "npm run validate:data && npm run test:stats && npm run test:randomness && npm run test:gate",

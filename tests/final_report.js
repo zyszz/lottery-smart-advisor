@@ -173,3 +173,7 @@ console.log('     （和值/奇数/AC，SSQ+DLT 另含分区）均落在近50期
 console.log('     近30期覆盖率 90.0% / 100.0% / 93.3%（约7~10%真实开奖落在带外，属软约束正常边界，非预测信号）；');
 console.log('     严格样本外 walk-forward（前期估π → 最近120期逐期配对）中频率加权与 data 均与随机不可区分，');
 console.log('     多重比较 Bonferroni / BH-FDR 校正后显著项 0，随机性套件 5 项全通过，浏览器门禁一次全绿 7/7。');
+console.log('  6) 测度论闭合：可数可加性给出互斥结果 ΣP=1 与概率预算守恒，解析推出 E=k²/N（非统计近似）；');
+console.log('     Borel-Cantelli 引理说明冷号回补、形态落带内/带外、单次 |z|>2 越界都是几乎必然的 recurrent 现象，');
+console.log('     长期稳定超越随机是零概率事件——"策略不能超越随机"在期望层与轨道层同时成立。');
+console.log('     两条工具不提供预测力；21 项固定种子验证见 docs/countable-additivity-and-borel-cantelli.md 与 tests/borel_cantelli_probe.js。');
