@@ -151,7 +151,8 @@ const check = (n, c, extra) => { if (c) { console.log('  ✅ ' + n + (extra ? ' 
             : ty === 'dlt' ? analyzeData(hist, r2 => r2[1], r2 => r2[2], 35, 12, false)
               : analyzeData(hist, r2 => r2[1], () => [], 9, 0, true);
           const gen = ty === 'qxc' ? genQXC(p, 'data') : (ty === 'ssq' ? genSSQ(p, 'data') : genDLT(p, 'data'));
-          const rp = ty === 'qxc' ? { nums: [...fy(Array.from({ length: 10 }, (_, z) => z), 6), fy(Array.from({ length: 15 }, (_, z) => z), 1)[0]] }
+          // QXC 是位置型（每位独立、可重复），基线须逐位独立均匀，不能用 fy 无放回 6 个不同数字
+          const rp = ty === 'qxc' ? { nums: [...Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)), Math.floor(Math.random() * 15)] }
             : ty === 'ssq' ? { reds: fy(Array.from({ length: 33 }, (_, z) => z + 1), 6), blues: [1 + Math.floor(Math.random() * 16)] }
               : { reds: fy(Array.from({ length: 35 }, (_, z) => z + 1), 5), blues: fy(Array.from({ length: 12 }, (_, z) => z + 1), 2) };
           if (ty === 'qxc') {

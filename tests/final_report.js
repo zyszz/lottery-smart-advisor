@@ -87,8 +87,11 @@ function runCompare(ty, data, cfg, opts) {
     return wSample(nums, w, k).sort((a, b) => a - b);
   };
   // v5.4：严格均匀 + 自标定 P2~P98 软约束
+  // 分区口径与页面 dataGenSSQ/dataGenDLT 的 _calibrate(p, 2) 对齐：≥2 区即可，
+  // 真实 SSQ 约 16%~23% 开奖仅覆盖 2 区，硬强制 3 区会人为制造形态失真。
   const genV54 = (hist) => {
     const cal = calib(hist, 0.02, 0.98);
+    cal.zoneLo = 2;
     const viol = (pick) => {
       let v = 0;
       const s = pick.reduce((a, b) => a + b, 0), o = pick.filter(x => x % 2 === 1).length, ac = calcAC(pick);
@@ -160,15 +163,17 @@ for (const [ty, data, cfg] of [
 }
 function opts2(cfg) { return { N: cfg.N, k: cfg.k, zone: cfg.zone, zoneLo: cfg.zoneLo, missT: cfg.missT }; }
 
-console.log('【三】结论（2026-12-22 用 SSQ 2026146 / DLT 2026146 / QXC 2026146 全历史复验）');
-console.log('  1) 真实开奖各号码出现概率与均匀分布不可区分（SSQ χ²z=+1.86 / DLT z=+1.10 / QXC 各位|z|≤1.17）');
+console.log('【三】结论（2026-12-24 用 SSQ 2026147 / DLT 2026147 / QXC 2026147 全历史复验）');
+console.log('  1) 真实开奖各号码出现概率与均匀分布不可区分（SSQ χ²z=+1.88 / DLT z=+1.07 / QXC 各位|z|≤1.14）');
 console.log('     ⇒ 任何选号策略的期望命中恒为 k²/N，策略无法超越随机；v5.4 的目标是"不劣于随机 + 形态贴近真实"。');
-console.log('  2) 频率加权样本内 Δ=+0.00085 → 样本外仅 +0.00023（约73%过拟合）；DLT +0.00108 → +0.00004。');
+console.log('  2) 频率加权样本内 Δ=+0.00085 → 样本外仅 +0.00023（约73%过拟合）；DLT +0.00109 → +0.00004。');
 console.log('     遗漏回补加权方向在零附近摆动（本次 +0.00037 / 历史有正有负）→ 无稳定增益，全部移除；上期重号/邻号亦无信号。');
 console.log('  3) v5.4 = Fisher-Yates 严格均匀基线 + 自标定 P2~P98 结构软约束：理论期望 Δ≈0（本次 +0.00004），');
 console.log('     40轮逐期配对与合成均匀对照均显示与随机不可区分；偶发 |z|>2 在独立复跑间符号翻转，属抽样噪声。');
-console.log('  4) 策略已精简为 data（数据驱动，主推）+ smart（传统加权唯一对照）：两者在最新开奖下仍与随机基线不可区分，无需调整。');
-console.log('  5) 数据×策略专项：自标定窗口随新数据滚动更新；三彩种最新期(2026146)各项形态指标');
+console.log('  4) 策略精简为 data（主推）+ smart（对照），2026147 回测后升级 v5.4.1：QXC 补齐 AC 自标定软约束、');
+console.log('     分区口径与页面「≥2区」对齐（真实 SSQ 约16~23% 开奖仅覆盖2区），并把 QXC 随机基线改为逐位独立同构；');
+console.log('     形态更贴近真实开奖，但期望命中仍恒为 k²/N，与随机基线不可区分。');
+console.log('  5) 数据×策略专项：自标定窗口随新数据滚动更新；三彩种最新期(2026147)各项形态指标');
 console.log('     （和值/奇数/AC，SSQ+DLT 另含分区）均落在近50期 P2~P98 窗口内；');
 console.log('     近30期覆盖率 90.0% / 100.0% / 93.3%（约7~10%真实开奖落在带外，属软约束正常边界，非预测信号）；');
 console.log('     严格样本外 walk-forward（前期估π → 最近120期逐期配对）中频率加权与 data 均与随机不可区分，');

@@ -329,7 +329,7 @@
     <div class="card-title">号码生成</div>
     <div class="strategy-row">
       <button class="strat-btn smart-btn" data-s="smart" onclick="selectStrat('qxc',this)" title="传统加权代表（对照）：频率/遗漏/走势加权 + 多维结构约束；全历史实证与随机基线无差异">🧠 综合智能 <span class="strat-badge">对照</span></button>
-      <button class="strat-btn data-btn active" data-s="data" onclick="selectStrat('qxc',this)" title="数据驱动 v5.4：前6位逐位严格均匀 + 特别号(0~14)严格均匀 + 自标定 P2~P98 和值/奇偶软约束；逐位频率与同位重号全历史实测≈0σ">📊 数据驱动</button>
+      <button class="strat-btn data-btn active" data-s="data" onclick="selectStrat('qxc',this)" title="数据驱动 v5.4.1：前6位逐位严格均匀 + 特别号(0~14)严格均匀 + 自标定 P2~P98 和值/奇偶/AC 软约束；逐位频率与同位重号全历史实测≈0σ">📊 数据驱动</button>
     </div>
     <div class="strategy-tip" id="qxc-strat-tip"></div>
     <div class="count-row">
@@ -468,7 +468,8 @@ function mandelPool(maxNum,freq){const scores=[];for(let n=1;n<=maxNum;n++)score
 //  历史数据
 // =========================================================
 const SSQ_DATA = [
-  // ---- 最新真实数据 (2026-12-22 07:42 fetch_lottery.py v5.0 更新) ----
+  // ---- 最新真实数据 (2026-12-24 07:56 fetch_lottery.py v5.0 更新) ----
+  ["2026147",[9,10,17,19,29,33],[12]],
   ["2026146",[2,11,13,15,25,31],[14]],
   ["2026145",[4,9,10,14,22,32],[10]],
   ["2026144",[10,13,27,30,31,32],[8]],
@@ -518,11 +519,11 @@ const SSQ_DATA = [
   ["2026100",[3,4,9,13,22,31],[4]],
   ["2026099",[1,12,14,18,30,31],[2]],
   ["2026098",[8,16,18,22,25,26],[7]],
-  ["2026097",[5,16,24,26,29,30],[2]],
 ];
 
 const DLT_DATA = [
-  // ---- 最新真实数据 (2026-12-22 07:42 fetch_lottery.py v5.0 更新) ----
+  // ---- 最新真实数据 (2026-12-24 07:56 fetch_lottery.py v5.0 更新) ----
+  ["2026147",[2,17,18,23,32],[5,12]],
   ["2026146",[2,11,15,21,25],[2,12]],
   ["2026145",[13,16,17,25,29],[1,10]],
   ["2026144",[11,23,24,26,31],[6,12]],
@@ -572,11 +573,11 @@ const DLT_DATA = [
   ["2026100",[2,6,11,15,31],[7,8]],
   ["2026099",[2,17,20,29,33],[8,9]],
   ["2026098",[7,9,18,19,21],[2,9]],
-  ["2026097",[3,10,12,20,25],[1,9]],
 ];
 
 const QXC_DATA = [
-  // ---- 最新真实数据 (2026-12-22 07:42 fetch_lottery.py v5.0 更新) ----
+  // ---- 最新真实数据 (2026-12-24 07:56 fetch_lottery.py v5.0 更新) ----
+  ["2026147",[5,2,1,9,7,0,11]],
   ["2026146",[7,0,4,9,2,9,13]],
   ["2026145",[0,9,6,0,8,4,13]],
   ["2026144",[9,4,4,3,5,3,13]],
@@ -626,7 +627,6 @@ const QXC_DATA = [
   ["2026100",[8,3,1,1,7,3,0]],
   ["2026099",[9,4,6,3,3,4,5]],
   ["2026098",[5,6,8,6,3,3,3]],
-  ["2026097",[8,2,7,4,4,8,12]],
 ];
 
 // =========================================================
@@ -1149,24 +1149,30 @@ function dataGenDLT(p, opt) {
   return { reds: front, blues: back, ac: calcAC(front), sum: front.reduce((a, b) => a + b, 0), span: Math.max(...front) - Math.min(...front) };
 }
 
+// v5.4.1（2026-12-24 最新 2026147 回测对齐）：QXC 补齐 AC 软约束，
+// 与 SSQ/DLT 的 _shapeViolations 口径统一（和值/奇数/AC 三维自标定 P2~P98）。
+// 近50期真实 QXC 前6位 AC 窗口 [1,4] 覆盖 98%；均匀随机 6 位落带内 96.7%，
+// 拒绝率仅约 3.3%，几乎不扭曲逐位边际 ⇒ 期望命中仍严格恒为 7×0.1=0.7（无预测力）。
 function dataGenQXC(p, opt) {
   opt = opt || {};
-  const useSum = opt.sum !== false, useOdd = opt.odd !== false;
+  const useSum = opt.sum !== false, useOdd = opt.odd !== false, useAC = opt.ac !== false;
   const cal = _calibrate(p, 0);
-  // 逐位严格均匀基线（逐位频率与同位重号全历史实测≈0σ，特别号边际 χ²z=+0.42，无信号）
+  // 逐位严格均匀基线（逐位频率与同位重号全历史实测≈0σ，特别号边际 χ²z≈+0.6，无信号）
   const pickPos = (pos) => {
     const maxD = pos === 6 ? 14 : 9;
     return _uniformSampleDistinct(Array.from({ length: maxD + 1 }, (_, i) => i), 1)[0];
   };
-  // 和值/奇偶软约束（按真实分布 P2~P98 自标定），不满足则重抽
+  // 和值/奇偶/AC 软约束（按真实分布 P2~P98 自标定），不满足则重抽
   let fallback = null;
   for (let t = 0; t < 60; t++) {
     const cand = Array.from({ length: 7 }, (_, pos) => pickPos(pos));
     const sum = cand.reduce((s, n) => s + n, 0);
     const odd = cand.filter(n => n % 2 === 1).length;
+    const ac = calcAC(cand.slice(0, 6));
     const sumOk = !useSum || cal.sumLo == null || (sum >= cal.sumLo && sum <= cal.sumHi);
     const oddOk = !useOdd || cal.oddLo == null || (odd >= cal.oddLo && odd <= cal.oddHi);
-    if (sumOk && oddOk) return { nums: cand, ac: calcAC(cand.slice(0, 6)) };
+    const acOk  = !useAC  || cal.acLo  == null || (ac  >= cal.acLo  && ac  <= cal.acHi);
+    if (sumOk && oddOk && acOk) return { nums: cand, ac };
     if (!fallback) fallback = cand;
   }
   return { nums: fallback, ac: calcAC(fallback.slice(0, 6)) };
