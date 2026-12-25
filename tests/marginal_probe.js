@@ -135,9 +135,12 @@ for (const [nm, NN, KK, maxd] of [['dlt', 35, 5, null], ['qxc', 10, 6, null]]) {
       for (const row of d) c[row[1][pos]]++;
       const p = c.map(x => x / d.length);
       const expect = 1 / (maxD + 1);
-      let chi2 = 0; for (const v of p) chi2 += (v - expect) ** 2 / (expect * (1 - expect) / d.length);
-      const cat = maxD + 1;   // 每位独立均匀抽取：χ² 期望 = 类别数 = df+1，中心须用 cat 而非 maxD
-      const z = (chi2 - cat) / Math.sqrt(2 * (cat - 1));
+      // 统一采用标准 Pearson χ²：Σ(O−Dp)²/(Dp)，多项式均匀下期望 = df = maxD，方差 = 2·df。
+      // 旧二项分母口径 Σ(O−Dp)²/(Dp(1−p)) 期望为 cat，需配更大的标准差 cat/(cat−1)·√(2df)，
+      // 若仍用 √(2df) 标准化会使虚警率偏高（12-25 抽样校准实测 4.4%~7.2%）。
+      let chi2 = 0; for (const v of p) chi2 += (v - expect) ** 2 * d.length / expect;
+      const df = maxD;
+      const z = (chi2 - df) / Math.sqrt(2 * df);
       console.log('  位' + (pos + 1) + ' χ²z=' + z.toFixed(2) + '  最高频数字=' + p.map((v, i) => [i, v]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0] + '(' + (x[1] * 100).toFixed(1) + '%)').join(' '));
     }
   } else {
