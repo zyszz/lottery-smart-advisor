@@ -83,8 +83,9 @@ const check = (n, c, extra) => { if (c) { console.log('  ✅ ' + n + (extra ? ' 
     for (let t = 0; t < M; t++) for (const n of _uniformSampleDistinct(nums, 6)) cnt[n]++;
     const total = M * 6, exp = total / 33;
     let chi2 = 0, maxZ = 0;
-    for (let n = 1; n <= 33; n++) { chi2 += (cnt[n] - exp) ** 2 / exp; maxZ = Math.max(maxZ, Math.abs((cnt[n] - exp) / Math.sqrt(exp * (1 - 1 / 33)))); }
-    return { chi2, z: (chi2 - 32) / Math.sqrt(64), maxZ };
+    for (let n = 1; n <= 33; n++) { chi2 += (cnt[n] - exp) ** 2 / exp; maxZ = Math.max(maxZ, Math.abs((cnt[n] - exp) / Math.sqrt(exp * (1 - 6 / 33)))); }
+    const chi2Joe = chi2 * (33 - 1) / (33 - 6);  // Joe(1993) 无放回校正：Pearson χ² 期望 27 → χ²_{32}
+    return { chi2: chi2Joe, z: (chi2Joe - 32) / Math.sqrt(64), maxZ };
   });
   check('基线采样器 _uniformSampleDistinct 通过 χ² 均匀性检验(|z|<3)', Math.abs(unif.z) < 3, 'χ²z=' + unif.z.toFixed(2) + ', 单号最大|z|=' + unif.maxZ.toFixed(2));
 

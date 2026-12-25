@@ -31,9 +31,13 @@ function marginal(data, N, k, slotOf) {
   const expect = k / N;
   const obs = [];
   for (let n = 1; n <= N; n++) obs.push({ n, rate: p[n], exp: expect, z: (p[n] - expect) / Math.sqrt(expect * (1 - expect) / data.length) });
-  // 卡方：是否偏离均匀
+  // Joe(1993, Statistics & Probability Letters 16:181-188) 无放回 k/M 乐透卡方二次型：
+  // 单号计数协方差在 1^⊥ 上为 D·p(1-p)·M/(M-1)·I，故正确二次型 = ((N-1)/N)·Σ(O-Dp)²/(D p(1-p)) ~ χ²_{N-1}。
+  // 未乘 (N-1)/N 时统计量期望为 N（比 df 多 1），标准化 z 系统性偏高约 1/√(2(N-1))。
+  // 等价形式：((N-1)/(N-k))·Pearson χ²（Pearson 分母用 Dp，其期望为 N-k）。
   let chi2 = 0;
   for (const o of obs) chi2 += (o.rate - expect) ** 2 / (expect * (1 - expect) / data.length);
+  chi2 *= (N - 1) / N;
   return { p, obs, chi2, df: N - 1, chi2z: (chi2 - (N - 1)) / Math.sqrt(2 * (N - 1)) };
 }
 
@@ -132,7 +136,8 @@ for (const [nm, NN, KK, maxd] of [['dlt', 35, 5, null], ['qxc', 10, 6, null]]) {
       const p = c.map(x => x / d.length);
       const expect = 1 / (maxD + 1);
       let chi2 = 0; for (const v of p) chi2 += (v - expect) ** 2 / (expect * (1 - expect) / d.length);
-      const z = (chi2 - maxD) / Math.sqrt(2 * maxD);
+      const cat = maxD + 1;   // 每位独立均匀抽取：χ² 期望 = 类别数 = df+1，中心须用 cat 而非 maxD
+      const z = (chi2 - cat) / Math.sqrt(2 * (cat - 1));
       console.log('  位' + (pos + 1) + ' χ²z=' + z.toFixed(2) + '  最高频数字=' + p.map((v, i) => [i, v]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0] + '(' + (x[1] * 100).toFixed(1) + '%)').join(' '));
     }
   } else {
